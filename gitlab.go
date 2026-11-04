@@ -1,6 +1,8 @@
 package git_backup
 
 import (
+	"errors"
+	"fmt"
 	"log"
 	"maps"
 	"net/url"
@@ -18,6 +20,7 @@ type GitLabConfig struct {
 	Owned        *bool    `yaml:"owned,omitempty"`
 	Exclude      []string `yaml:"exclude,omitempty"`
 	Repositories []string `yaml:"repositories,omitempty"`
+	Organization []string `yaml:"organization,omitempty"`
 	client       *gitlab.Client
 }
 
@@ -101,6 +104,21 @@ func (g *GitLabConfig) getAllRepos() ([]*gitlab.Project, error) {
 	}
 
 	// use discovery mechanisms
+	for _, group := range g.Organization {
+		repos, err := g.getGroupRepos(group)
+		// groups and users live in separate API namespaces, a user name 404s as a group
+		if errors.Is(err, gitlab.ErrNotFound) {
+			repos, err = g.getUserRepos(group)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("organization %q: %w", group, err)
+		} else {
+			for _, repo := range repos {
+				all[repo.PathWithNamespace] = repo
+			}
+		}
+	}
+
 	if *g.Starred {
 		if repos, err := g.discoverRepos(&gitlab.ListProjectsOptions{Starred: boolPointer(true)}); err != nil {
 			return nil, err
@@ -147,6 +165,57 @@ func (g *GitLabConfig) getRepoList(repos []string) ([]*gitlab.Project, error) {
 	}
 	return glProjects, nil
 
+}
+
+func (g *GitLabConfig) getGroupRepos(group string) ([]*gitlab.Project, error) {
+	opts := &gitlab.ListGroupProjectsOptions{
+		IncludeSubGroups: boolPointer(true),
+		Simple:           boolPointer(true),
+		Visibility:       gitlab.Ptr(gitlab.PublicVisibility),
+	}
+	opts.ListOptions.PerPage = 100
+
+	repos := make([]*gitlab.Project, 0, 100)
+
+	// paginate
+	for i := 1; true; i++ {
+		opts.ListOptions.Page = i
+		projects, _, err := g.client.Groups.ListGroupProjects(group, opts)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(projects) == 0 {
+			break
+		}
+		repos = append(repos, projects...)
+	}
+	return repos, nil
+}
+
+func (g *GitLabConfig) getUserRepos(user string) ([]*gitlab.Project, error) {
+	opts := &gitlab.ListProjectsOptions{
+		Simple:     boolPointer(true),
+		Visibility: gitlab.Ptr(gitlab.PublicVisibility),
+	}
+	opts.ListOptions.PerPage = 100
+
+	repos := make([]*gitlab.Project, 0, 100)
+
+	// paginate
+	for i := 1; true; i++ {
+		opts.ListOptions.Page = i
+		projects, _, err := g.client.Projects.ListUserProjects(user, opts)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(projects) == 0 {
+			break
+		}
+		repos = append(repos, projects...)
+	}
+	return repos, nil
 }
 
 func (g *GitLabConfig) discoverRepos(opts *gitlab.ListProjectsOptions) ([]*gitlab.Project, error) {
