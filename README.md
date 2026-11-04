@@ -48,7 +48,7 @@ github:
     repositories:
       - ChappIO/git-backup
     # (optional) Backup all public repositories of these
-    # organizations, even if you are not a member.
+    # organizations or users, even if you are not a member.
     # Will be merged with the other discovery mechanisms
     # and it's result filtered with excluded repos.
     # (default: [])

@@ -192,8 +192,9 @@ func (c *GithubConfig) getRepoList(repos []string) ([]*github.Repository, error)
 }
 
 func (c *GithubConfig) getOrgRepos(org string, page int) ([]*github.Repository, *github.Response, error) {
-	return c.client.Repositories.ListByOrg(context.Background(), org, &github.RepositoryListByOrgOptions{
-		Type: "public",
+	// /users/{name}/repos works for both organizations and user accounts, /orgs/{name}/repos only for organizations
+	return c.client.Repositories.List(context.Background(), org, &github.RepositoryListOptions{
+		Type: "owner",
 		ListOptions: github.ListOptions{
 			Page:    page,
 			PerPage: 100,
