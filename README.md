@@ -93,7 +93,7 @@ gitlab:
       - gnuwget/wget2
       - gitlab-org/api/client-go
     # (optional) Backup all public projects of these groups
-    # (including subgroups), even if you are not a member.
+    # (including subgroups) or users, even if you are not a member.
     # Will be merged with the other discovery mechanisms
     # and it's result filtered with excluded repos.
     # (default: [])
