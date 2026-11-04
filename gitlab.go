@@ -203,7 +203,7 @@ func (g *GitLabConfig) getUserRepos(user string) ([]*gitlab.Project, error) {
 	repos := make([]*gitlab.Project, 0, 100)
 
 	// paginate
-	for i := int64(1); true; i++ {
+	for i := 1; true; i++ {
 		opts.ListOptions.Page = i
 		projects, _, err := g.client.Projects.ListUserProjects(user, opts)
 		if err != nil {
