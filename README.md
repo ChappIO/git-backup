@@ -104,7 +104,8 @@ Options:
   -config.file string
       The path to your config file. (default "git-backup.yml")
   -backup.fail-at-end
-      Fail at the end of backing up repositories, rather than right away.
+      Continue when a repository fails, retry the failed ones at the end
+      with increasing delays, and only then fail.
   -backup.bare-clone
       Make bare clones without checking out the main branch.
   -insecure

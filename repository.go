@@ -45,6 +45,10 @@ func (r *Repository) CloneInto(path string, bare bool) error {
 		Auth:     auth,
 		Progress: os.Stdout,
 	})
+	if err == nil {
+		// A fresh clone already contains all branches and tags
+		return nil
+	}
 
 	if errors.Is(err, git.ErrRepositoryAlreadyExists) {
 		// Pull instead of clone
